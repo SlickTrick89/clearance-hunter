@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f46a1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Clearance Hunter</title>
+<link rel="manifest" href="phone.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#121110);--card:light-dark(#fff,#1e1d1a);--ink:light-dark(#1b1a16,#f2efe7);--muted:light-dark(#6b665c,#a7a296);--line:light-dark(#e2ded3,#33312b);--acc:#f46a1f;--ok:light-dark(#1d7a3b,#5fd38a);--no:light-dark(#b3261e,#ff9a8f);--watch:light-dark(#fff3d1,#3b2f0e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100dvh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{flex:none;display:flex;align-items:center;gap:10px;background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px}
+header>div{flex:1}
+h1{margin:0;font-size:19px;letter-spacing:-.01em}
+.sub{font-size:13px}
+#refresh{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #fff8;background:none;color:#fff;font-size:14px}
+.bar{flex:none;padding:8px 12px 6px;border-bottom:1px solid var(--line)}
+input[type=search]{width:100%;font-size:16px;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:14px;padding:7px 12px;min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select.chip{appearance:none;max-width:210px;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 24px;display:grid;gap:10px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.scroll>.wide,.count{grid-column:1/-1}
+.count{font-size:13px;color:var(--muted)}
+.card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px}
+.card.w,.big.w{background:var(--watch)}
+.pic{width:92px;height:92px;border-radius:10px;background:#fff;object-fit:contain}
+.ph{width:92px;height:92px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);padding:6px}
+.t{font-weight:600;font-size:15px;line-height:1.28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:inherit;text-decoration:none}
+.m{font-size:13px;color:var(--muted);margin-top:2px}
+.pr{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;margin-top:5px;font-variant-numeric:tabular-nums}
+.p{font-size:23px;font-weight:750;letter-spacing:-.01em}
+.o{font-size:13px;color:var(--muted);text-decoration:line-through}
+.off{font-size:13px;font-weight:700;color:var(--ok)}
+.vs{font-size:13px;margin-top:3px;color:var(--muted)}
+.vs b{color:var(--ink)}
+.back{font-size:14px;font-weight:650;color:var(--ok);margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.n{border-color:var(--acc);color:var(--ink)}
+.tag.l{border-color:var(--ok);color:var(--ok)}
+.tag.wl{border-color:#d99a00;color:var(--ink)}
+svg.spark{display:block;margin-top:6px}
+.acts{display:flex;gap:8px;margin-top:9px}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.btn.k{color:var(--ok);border-color:var(--ok)}
+.btn.x{color:var(--no);border-color:var(--no)}
+.msg{grid-column:1/-1;padding:30px 14px;text-align:center;color:var(--muted)}
+.msg .btn{margin-top:14px;color:var(--ink)}
+.prob{grid-column:1/-1;font-size:13px;color:var(--no)}
+
+#swipe{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:8px 14px 10px}
+#left{flex:none;font-size:13px;color:var(--muted);text-align:center;padding-bottom:6px}
+#deck{flex:1;position:relative;width:100%;max-width:480px;margin:0 auto}
+.big{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.big *{touch-action:pan-y} /* .info scrolls on its own, so it needs this too or sideways swipes get cancelled */
+.big.top{z-index:2;will-change:transform;cursor:grab}
+.big.under{transform:scale(.96);pointer-events:none}
+.big .pic,.big .ph{flex:1 1 0;width:100%;height:auto;min-height:60px;pointer-events:none}
+.big .info{flex:0 1 auto;overflow-y:auto;padding-top:10px}
+.big .t{font-size:18px}
+.big .p{font-size:32px}
+.big .link{display:inline-flex;align-items:center;min-height:40px;font-size:14px;color:inherit;margin-right:18px}
+.stamp{position:absolute;top:24px;z-index:3;padding:4px 14px;border:3px solid;border-radius:10px;background:var(--card);font-size:24px;font-weight:800;opacity:0;pointer-events:none}
+.stamp.k{left:22px;color:var(--ok);transform:rotate(-10deg)}
+.stamp.x{right:22px;color:var(--no);transform:rotate(10deg)}
+#btns{flex:none;display:flex;justify-content:center;gap:12px;padding-top:10px}
+#btns .btn{min-height:50px;flex:1;max-width:150px;font-size:16px;background:var(--card)}
+#btns .btn:disabled{opacity:.4}
+
+.grp{grid-column:1/-1;margin:10px 0 0;font-size:16px}
+.item{grid-template-columns:44px 64px minmax(0,1fr);gap:8px;padding-left:4px}
+.item .pic,.item .ph{width:64px;height:64px}
+.tick{display:flex;align-items:flex-start;justify-content:center;padding-top:18px;min-height:64px}
+.tick input{width:26px;height:26px;margin:0;accent-color:var(--ok)}
+.item.got .t{text-decoration:line-through;color:var(--muted)}
+.item select{max-width:100%;min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.item .acts{flex-wrap:wrap}
+
+nav{flex:none;display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:52px;border:0;border-top:3px solid transparent;background:none;font-size:15px;font-weight:600;color:var(--muted)}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:9;display:flex;align-items:center;gap:12px;max-width:456px;margin:0 auto;padding:8px 8px 8px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px}
+#toast span{flex:1}
+#toast button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Clearance Hunter</h1><div class="sub" id="sub">Loading…</div></div>
+  <button id="refresh">Refresh</button>
+</header>
+<div class="bar" id="bar">
+  <input id="q" type="search" placeholder="Search Milwaukee, clamp, planter…" aria-label="Search deals" autocomplete="off">
+  <div class="chips" id="chips">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="watch" aria-pressed="false">Watch list</button>
+    <button class="chip" data-f="new" aria-pressed="false">New today</button>
+    <button class="chip" data-f="low" aria-pressed="false">At a low</button>
+    <button class="chip" data-f="online" aria-pressed="false">Beats online</button>
+    <button class="chip" data-f="tossed" aria-pressed="false">Tossed</button>
+    <select class="chip" id="store" aria-label="Store"></select>
+    <select class="chip" id="cat" aria-label="Category"></select>
+    <select class="chip" id="sort" aria-label="Sort">
+      <option value="sc">Best value</option>
+      <option value="pct">Biggest % off</option>
+      <option value="vs">Most under online</option>
+      <option value="p">Lowest price</option>
+    </select>
+  </div>
+</div>
+<main id="swipe">
+  <div id="left" aria-live="polite"></div>
+  <div id="deck"><div class="msg">Loading deals…</div></div>
+  <div id="btns">
+    <button class="btn x" id="bToss">Toss</button>
+    <button class="btn" id="bUndo">Undo</button>
+    <button class="btn k" id="bKeep">Keep</button>
+  </div>
+</main>
+<main id="browse" class="scroll" hidden></main>
+<main id="shop" class="scroll" hidden></main>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<nav>
+  <button data-v="swipe">Swipe</button>
+  <button data-v="browse">Browse</button>
+  <button data-v="shop">List</button>
+</nav>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const money = v => v == null ? '' : '$' + Number(v).toFixed(2);
+  const safe = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : null;
+  const lower = (a, b) => a < b - 0.005;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const btn = (cls, text, fn) => { const b = mk('button', 'btn ' + cls, text); b.addEventListener('click', fn); return b; };
+  const read = (key, dflt) => { try { return Object.assign(dflt, JSON.parse(localStorage.getItem(key))); } catch (e) { return dflt; } };
+  const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+  let data = { items: [], stores: [] }, loaded = false, failed = false, loadedAt = 0;
+  const st = read('chp', { v: 'swipe', f: 'all', store: '', cat: '', sort: 'sc', q: '' });
+  const save = () => write('chp', st);
+
+  /* ---------- choices ----------
+     picks[k] is either
+       {a:'toss', p}            hidden until the price is lower than p
+       {a:'keep', p, got, r}    on the shopping list; p is the price when kept, r the last deal seen for it */
+  const picks = read('chp-picks', {});
+  const undo = [];
+  const keyOf = r => r.k || r.u || r.t;
+  function setPick(k, pick) {
+    undo.push([k, picks[k]]);
+    if (undo.length > 50) undo.shift();
+    if (pick) picks[k] = pick; else delete picks[k];
+    store();
+  }
+  function store() { if (!write('chp-picks', picks)) toast('This phone would not save that choice. Its browser storage is full or turned off.', false); }
+  function undoLast() {
+    const last = undo.pop(); if (!last) return;
+    if (last[1]) picks[last[0]] = last[1]; else delete picks[last[0]];
+    store(); $('toast').hidden = true; render();
+  }
+  const toss = r => setPick(keyOf(r), { a: 'toss', p: r.p });
+  const keep = r => setPick(keyOf(r), { a: 'keep', p: r.p, got: false, r });
+  // Taking something off the list counts as a toss at the best price seen for it.
+  const offList = d => ({ a: 'toss', p: Math.min(d.p, d.r.p) });
+
+  let toastTimer;
+  function toast(text, canUndo = true) {
+    const t = $('toast'); t.firstElementChild.textContent = text; t.lastElementChild.hidden = !canUndo; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  }
+  $('toast').lastElementChild.addEventListener('click', undoLast);
+
+  /* ---------- picking what to show ---------- */
+  const sorters = { sc: (a, b) => b.sc - a.sc, pct: (a, b) => (b.pct ?? -1) - (a.pct ?? -1), vs: (a, b) => (b.vs ?? -999) - (a.vs ?? -999), p: (a, b) => a.p - b.p };
+  // One entry per product: the cheapest store that passes the filters, with the others alongside.
+  function deals(filter, q) {
+    const by = new Map();
+    for (const r of data.items) {
+      if ((st.store && r.s !== st.store) || (st.cat && r.c !== st.cat) || (q && !(r.t || '').toLowerCase().includes(q))) continue;
+      if ((filter === 'watch' && !r.w) || (filter === 'new' && !r.n) || (filter === 'low' && !/low$/.test(r.st || '')) || (filter === 'online' && !(r.vs > 0))) continue;
+      const k = keyOf(r); if (by.has(k)) by.get(k).push(r); else by.set(k, [r]);
+    }
+    const out = [];
+    for (const [k, rs] of by) {
+      rs.sort((a, b) => a.p - b.p);
+      const d = picks[k], r = rs[0], tossed = d && d.a === 'toss', dropped = tossed && lower(r.p, d.p);
+      if (filter === 'tossed' ? !(tossed && !dropped) : d && !dropped) continue;
+      out.push({ r, others: rs.slice(1), was: tossed ? d.p : null, dropped });
+    }
+    const by2 = sorters[st.sort] || sorters.sc;
+    return out.sort((a, b) => (b.dropped ? 1 : 0) - (a.dropped ? 1 : 0) || by2(a.r, b.r));
+  }
+
+  /* ---------- pieces of a card ---------- */
+  function spark(h) {
+    if (!h || h.length < 3) return null;
+    const w = 120, ht = 26, ps = h.map(x => x[1]), lo = Math.min(...ps), hi = Math.max(...ps);
+    const pts = ps.map((p, i) => [(i / (ps.length - 1)) * (w - 4) + 2, hi === lo ? ht / 2 : 2 + (1 - (p - lo) / (hi - lo)) * (ht - 4)]);
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'spark'); svg.setAttribute('width', w); svg.setAttribute('height', ht);
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Price history from ' + money(hi) + ' to ' + money(ps[ps.length - 1]));
+    const pl = document.createElementNS(ns, 'polyline');
+    pl.setAttribute('points', pts.map(p => p.join(',')).join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', 'var(--acc)'); pl.setAttribute('stroke-width', '2');
+    svg.append(pl); return svg;
+  }
+  function picture(r) {
+    if (!safe(r.i)) return mk('div', 'ph', r.c);
+    const im = mk('img', 'pic'); im.alt = ''; im.draggable = false; im.referrerPolicy = 'no-referrer';
+    im.onerror = () => im.replaceWith(mk('div', 'ph', r.c)); im.src = r.i;
+    return im;
+  }
+  function link(cls, text, url) { const a = mk('a', cls, text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false; return a; }
+  function prices(r) {
+    const pr = mk('div', 'pr'); pr.append(mk('span', 'p', money(r.p)));
+    if (r.o && r.o > r.p) pr.append(mk('span', 'o', money(r.o)));
+    if (r.pct) pr.append(mk('span', 'off', r.pct + '% off'));
+    return pr;
+  }
+  const where = r => r.s + (r.q ? ' · ' + r.q + ' in stock' : '');
+  function details({ r, others, was, dropped }) {
+    const out = [mk('div', 'm', where(r)), prices(r)];
+    if (dropped) out.push(mk('div', 'back', 'Back because it’s cheaper. You tossed it at ' + money(was) + '.'));
+    else if (was != null) out.push(mk('div', 'm', 'Tossed at ' + money(was) + '. Comes back if it drops below that.'));
+    if (r.b) { const v = mk('div', 'vs'); v.append('Online low ', mk('b', '', money(r.b)), ' at ' + r.bw + (r.vs > 0 ? ' · ' + r.vs + '% under' : '')); out.push(v); }
+    if (others.length) out.push(mk('div', 'm', 'Also at ' + others.map(o => o.s + ' ' + money(o.p)).join(', ')));
+    const tg = mk('div', 'tags');
+    if (r.w) tg.append(mk('span', 'tag wl', 'Watch list'));
+    if (r.n) tg.append(mk('span', 'tag n', 'New'));
+    if (r.st) tg.append(mk('span', 'tag l', r.st));
+    tg.append(mk('span', 'tag', r.c));
+    if (r.rb) tg.append(mk('span', 'tag', '+ rebate'));
+    tg.append(mk('span', 'tag', 'Tracked ' + r.d + 'd'));
+    out.push(tg);
+    const sp = spark(r.h); if (sp) out.push(sp);
+    return out;
+  }
+  const filtered = () => st.store || st.cat || (st.f !== 'all' && st.f !== 'tossed');
+  function clearFilters() { Object.assign(st, { f: 'all', store: '', cat: '', q: '' }); save(); setup(); }
+  function emptyMsg(text) {
+    const m = mk('div', 'msg');
+    m.append(mk('div', '', failed ? 'Could not load the deals. Check your connection, then tap Refresh.' : !loaded ? 'Loading deals…' : text));
+    if (loaded && (filtered() || (st.v === 'browse' && st.q))) m.append(btn('', 'Clear filters', clearFilters));
+    return m;
+  }
+
+  /* ---------- swipe ---------- */
+  let deck = [], busy = false;
+  function bigCard(d, cls) {
+    const c = mk('div', 'big ' + cls + (d.r.w ? ' w' : '')), info = mk('div', 'info');
+    info.append(mk('div', 't', d.r.t), ...details(d));
+    if (safe(d.r.u)) info.append(link('link', 'View at store', d.r.u));
+    if (safe(d.r.bu)) info.append(link('link', 'Compare online', d.r.bu));
+    c.append(picture(d.r), info);
+    return c;
+  }
+  function renderSwipe() {
+    if (busy) return;
+    deck = deals(st.f === 'tossed' ? 'all' : st.f, '');
+    $('left').textContent = deck.length ? deck.length + (deck.length === 1 ? ' deal' : ' deals') + ' to look at' : '';
+    $('bToss').disabled = $('bKeep').disabled = !deck.length;
+    $('bUndo').disabled = !undo.length;
+    if (!deck.length) {
+      $('deck').replaceChildren(emptyMsg(filtered() ? 'Nothing left with these filters.' : data.items.length ? 'All caught up. New deals and price drops show up after the next scan.' : 'The last scan had no deals.'));
+      return;
+    }
+    const top = bigCard(deck[0], 'top');
+    top.append(mk('div', 'stamp k', 'KEEP'), mk('div', 'stamp x', 'TOSS'));
+    drag(top);
+    const under = deck[1] && bigCard(deck[1], 'under');
+    if (under) under.inert = true;
+    $('deck').replaceChildren(...(under ? [under, top] : [top]));
+  }
+  function tilt(card, dx) {
+    card.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 22}deg)` : '';
+    card.querySelector('.stamp.k').style.opacity = Math.max(0, Math.min(1, dx / 90));
+    card.querySelector('.stamp.x').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  }
+  function decide(right) {
+    const card = $('deck').querySelector('.top');
+    if (busy || !card) return;
+    busy = true;
+    (right ? keep : toss)(deck[0].r);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.style.transition = calm ? 'none' : 'transform .22s ease-in';
+    tilt(card, (right ? 1 : -1) * (innerWidth + 100));
+    setTimeout(() => { busy = false; render(); }, calm ? 0 : 220);
+  }
+  function drag(card) {
+    let id = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, moved = false;
+    card.addEventListener('pointerdown', e => {
+      if (busy || id !== null || (e.pointerType === 'mouse' && e.button)) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0; on = moved = false; card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', e => {
+      if (e.pointerId !== id || busy) return;
+      dx = e.clientX - x0;
+      if (!on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return;
+        on = moved = true; try { card.setPointerCapture(id); } catch (err) {}
+      }
+      tilt(card, dx);
+    });
+    const end = e => {
+      if (e.pointerId !== id) return;
+      id = null; if (!on || busy) return; on = false;
+      const flick = Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, e.timeStamp - t0) > 0.6;
+      if (e.type === 'pointerup' && (Math.abs(dx) > 90 || flick)) decide(dx > 0);
+      else { card.style.transition = 'transform .18s ease-out'; tilt(card, 0); }
+    };
+    card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+    card.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  }
+  $('bToss').addEventListener('click', () => decide(false));
+  $('bKeep').addEventListener('click', () => decide(true));
+  $('bUndo').addEventListener('click', () => { if (!busy) undoLast(); });
+  addEventListener('keydown', e => {
+    if (st.v !== 'swipe' || /INPUT|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') decide(false); else if (e.key === 'ArrowRight') decide(true);
+  });
+
+  /* ---------- browse ---------- */
+  function renderBrowse() {
+    const rows = deals(st.f, st.q.toLowerCase());
+    const out = [mk('div', 'count', rows.length + ' items' + (rows.length > 400 ? ' · showing 400' : ''))];
+    for (const s of (data.stores || []).filter(s => s.error)) out.push(mk('div', 'prob', s.label + ': not fully scanned (' + s.error + ')'));
+    if (!rows.length) out.push(emptyMsg(st.f === 'tossed' ? 'Nothing tossed from the latest scan.' : 'Nothing here that you haven’t already kept or tossed.'));
+    for (const d of rows.slice(0, 400)) {
+      const r = d.r, card = mk('div', 'card' + (r.w ? ' w' : '')), b = mk('div'), acts = mk('div', 'acts');
+      const pic = picture(r); if (pic.tagName === 'IMG') pic.loading = 'lazy';
+      b.append(safe(r.u) ? link('t', r.t, r.u) : mk('div', 't', r.t), ...details(d));
+      if (st.f === 'tossed') acts.append(btn('', 'Put back', () => { setPick(keyOf(r), null); render(); toast('Back in your deals'); }));
+      else acts.append(btn('x', 'Toss', () => { toss(r); render(); toast('Tossed'); }));
+      acts.append(btn('k', 'Keep', () => { keep(r); render(); toast('Added to your shopping list'); }));
+      b.append(acts); card.append(pic, b); out.push(card);
+    }
+    $('browse').replaceChildren(...out);
+  }
+
+  /* ---------- shopping list ---------- */
+  const kept = () => Object.entries(picks).filter(([, d]) => d.a === 'keep' && d.r);
+  const offers = k => data.items.filter(r => keyOf(r) === k).sort((a, b) => a.p - b.p);
+  // After each load, bring the saved copies up to date with the newest scan.
+  function refreshKept() {
+    let changed = false;
+    for (const [k, d] of kept()) { const r = offers(k).find(r => r.s === d.r.s); if (r) { d.r = r; changed = true; } }
+    if (changed) store();
+  }
+  function listItem(k, d) {
+    const r = d.r, all = offers(k), here = all.some(o => o.s === r.s);
+    const card = mk('div', 'card item' + (d.got ? ' got' : '')), tick = mk('label', 'tick'), box = mk('input'), b = mk('div');
+    box.type = 'checkbox'; box.checked = !!d.got; box.setAttribute('aria-label', 'Bought ' + r.t);
+    box.addEventListener('change', () => { d.got = box.checked; store(); render(); });
+    tick.append(box);
+    b.append(safe(r.u) ? link('t', r.t, r.u) : mk('div', 't', r.t), prices(r));
+    if (r.q && here) b.append(mk('div', 'm', r.q + ' in stock'));
+    if (lower(r.p, d.p)) b.append(mk('div', 'back', 'Dropped from ' + money(d.p) + ' since you kept it'));
+    else if (lower(d.p, r.p)) b.append(mk('div', 'prob', 'Went up from ' + money(d.p) + ' since you kept it'));
+    if (loaded && !here) {
+      const scan = (data.stores || []).find(s => s.label === r.s);
+      b.append(mk('div', 'prob', scan && !scan.error ? 'Not in the latest scan at this store. It may be sold out.' : 'This store wasn’t fully scanned last time, so the price may be old.'));
+    }
+    const acts = mk('div', 'acts'), others = all.filter(o => o.s !== r.s);
+    if (others.length) {
+      const sel = mk('select'); sel.setAttribute('aria-label', 'Change store for ' + r.t);
+      sel.append(new Option('Change store', ''), ...others.map(o => new Option(o.s + ' ' + money(o.p), o.s)));
+      sel.addEventListener('change', () => { const o = others.find(o => o.s === sel.value); if (o) { d.r = o; store(); render(); } });
+      acts.append(sel);
+    }
+    acts.append(btn('', 'Remove', () => { setPick(k, offList(d)); render(); toast('Removed. It comes back only if the price drops.'); }));
+    b.append(acts); card.append(tick, picture(r), b);
+    return card;
+  }
+  function renderShop() {
+    const all = kept(), out = [], open = all.filter(([, d]) => !d.got), got = all.filter(([, d]) => d.got);
+    if (!all.length) out.push(mk('div', 'msg', 'Your shopping list is empty. Swipe right on a deal to add it here.'));
+    else out.push(mk('div', 'count', open.length + ' to buy · ' + money(open.reduce((n, [, d]) => n + d.r.p, 0)) + ' before tax'));
+    for (const s of [...new Set(open.map(([, d]) => d.r.s))].sort()) {
+      out.push(mk('h2', 'grp', s));
+      for (const [k, d] of open.filter(([, d]) => d.r.s === s)) out.push(listItem(k, d));
+    }
+    if (got.length) {
+      out.push(mk('h2', 'grp', 'Bought'));
+      for (const [k, d] of got) out.push(listItem(k, d));
+      const c = btn('wide', 'Clear bought items', () => { for (const [k, d] of got) picks[k] = offList(d); undo.length = 0; store(); render(); });
+      out.push(c);
+    }
+    $('shop').replaceChildren(...out);
+  }
+
+  /* ---------- page ---------- */
+  function render() {
+    for (const v of ['swipe', 'browse', 'shop']) $(v).hidden = st.v !== v;
+    for (const n of document.querySelectorAll('nav button')) { if (n.dataset.v === st.v) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); }
+    const n = kept().filter(([, d]) => !d.got).length;
+    document.querySelector('nav [data-v=shop]').textContent = 'List' + (n ? ' (' + n + ')' : '');
+    $('bar').hidden = st.v === 'shop'; $('q').hidden = st.v !== 'browse';
+    const f = st.v === 'swipe' && st.f === 'tossed' ? 'all' : st.f;
+    for (const c of document.querySelectorAll('[data-f]')) { c.setAttribute('aria-pressed', String(c.dataset.f === f)); c.hidden = c.dataset.f === 'tossed' && st.v !== 'browse'; }
+    ({ swipe: renderSwipe, browse: renderBrowse, shop: renderShop })[st.v]();
+  }
+  function opts(sel, label, vals, cur) {
+    sel.replaceChildren(new Option(label, ''), ...vals.map(v => new Option(v, v)));
+    sel.value = vals.includes(cur) ? cur : '';
+    return sel.value;
+  }
+  function setup() {
+    // A saved filter for a store or category that isn't in this scan would hide everything, so it is dropped.
+    st.store = opts($('store'), 'All stores', [...new Set(data.items.map(r => r.s))].sort(), st.store);
+    st.cat = opts($('cat'), 'All categories', [...new Set(data.items.map(r => r.c))].sort(), st.cat);
+    $('sort').value = st.sort; $('q').value = st.q;
+    render();
+  }
+  for (const n of document.querySelectorAll('nav button')) n.addEventListener('click', () => { st.v = n.dataset.v; save(); $('toast').hidden = true; render(); });
+  for (const c of document.querySelectorAll('[data-f]')) c.addEventListener('click', () => { st.f = c.dataset.f; save(); render(); });
+  for (const id of ['store', 'cat', 'sort']) $(id).addEventListener('change', e => { st[id] = e.target.value; save(); render(); });
+  $('q').addEventListener('input', e => { st.q = e.target.value; save(); render(); });
+
+  async function load() {
+    $('refresh').disabled = true;
+    try {
+      const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json(); loaded = true; failed = false; loadedAt = Date.now();
+      const when = new Date(data.generated);
+      $('sub').textContent = 'Scanned ' + when.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ' + when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      refreshKept(); setup();
+    } catch (e) {
+      if (loaded) toast('Could not refresh. Showing the last list.', false);
+      else { failed = true; $('sub').textContent = 'Could not load the latest list'; render(); }
+    }
+    $('refresh').disabled = false;
+  }
+  $('refresh').addEventListener('click', load);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 600000) load(); });
+
+  render(); load();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('phone-sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
