@@ -80,6 +80,10 @@ svg.spark{display:block;margin-top:6px}
 #btns .btn:disabled{opacity:.4}
 
 .grp{grid-column:1/-1;margin:10px 0 0;font-size:16px}
+.find{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
+.find label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.find input{width:100%;font-size:16px;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.find p{margin:0;font-size:14px;color:var(--muted)}
 .item{grid-template-columns:44px 64px minmax(0,1fr);gap:8px;padding-left:4px}
 .item .pic,.item .ph{width:64px;height:64px}
 .tick{display:flex;align-items:flex-start;justify-content:center;padding-top:18px;min-height:64px}
@@ -132,12 +136,29 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 </main>
 <main id="browse" class="scroll" hidden></main>
 <main id="shop" class="scroll" hidden></main>
+<main id="find" class="scroll" hidden>
+  <form class="find" id="pair" hidden>
+    <label>Code from your computer <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+    <button class="btn k">Connect</button>
+    <p>On your computer, open the Clearance Hunter dashboard and click “Use this from my phone” to see the code. You only do this once. It keeps your searches private.</p>
+  </form>
+  <form class="find" id="ask" hidden>
+    <label>What are you looking for? <input id="askQ" maxlength="100" autocomplete="off" placeholder="Milwaukee M18 impact driver kit"></label>
+    <label>Price you’d pay (optional) <input id="askMax" inputmode="decimal" autocomplete="off" placeholder="$"></label>
+    <button class="btn k">Save for my computer to find</button>
+    <p id="askMsg" role="status"></p>
+  </form>
+  <div id="found" style="display:contents"></div>
+</main>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <nav>
   <button data-v="swipe">Swipe</button>
   <button data-v="browse">Browse</button>
+  <button data-v="find">Find</button>
   <button data-v="shop">List</button>
 </nav>
+<script src="hunts-lib.js"></script>
+<script src="hunt-view.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -401,16 +422,84 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
     $('shop').replaceChildren(...out);
   }
 
+  /* ---------- find: item searches the computer runs ----------
+     Requests wait in hs.ops until hunts.json says the computer handled them. They are left as encrypted files
+     in this page's own GitHub repo, using a key that hunts.json carries and only the typed code unlocks. */
+  const hs = read('chp-hunt', { code: '', ops: [] });
+  const saveHunt = () => { if (!write('chp-hunt', hs)) toast('This phone would not save that. Its browser storage is full or turned off.', false); };
+  let pipe = null, found = null, findNote = '', sendNote = '', retry = false;
+  const openLists = new Set();
+  HuntView.style();
+  const getLink = async () => pipe || (pipe = await HuntLib.link(hs.code));
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let sending = false;
+  async function sendOps() {
+    const go = found && found.go; if (!hs.code || !go || sending) return;
+    sending = true;
+    try {
+      const L = await getLink();
+      for (const o of hs.ops.filter(o => !o.sent)) {
+        const r = await fetch(`https://api.github.com/repos/${go.o}/${go.r}/contents/inbox/${o.id}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + go.t, Accept: 'application/vnd.github+json' }, body: JSON.stringify({ message: 'Request', content: btoa(await L.seal({ id: o.id, op: o.op, h: o.h, at: o.at })), branch: 'inbox' }) });
+        if (r.ok || r.status === 422) { o.sent = 1; sendNote = ''; } // 422: this one is already there
+        else { sendNote = r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub refused this phone’s key. It may have expired. On your computer, click “Use this from my phone” to replace it.' : 'GitHub is not answering right now (' + r.status + '). Tap Refresh to try again.'; break; }
+      }
+    } catch (e) {} // no signal: goes out next time the page opens
+    sending = false; saveHunt(); if (st.v === 'find') renderFind();
+    if (hs.ops.some(o => !o.sent) && !sendNote && navigator.onLine && !retry) { retry = true; setTimeout(() => { retry = false; sendOps(); }, 5000); }
+  }
+  function ask(op, h) { hs.ops.push({ id: newId(), op, h, at: Date.now() }); saveHunt(); renderFind(); sendOps(); }
+  async function loadHunts() {
+    if (!hs.code) return;
+    try {
+      const r = await fetch('hunts.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.status === 404) { findNote = 'Connected, but your computer hasn’t sent anything yet.'; }
+      else {
+        found = await (await getLink()).open(await r.text()); findNote = '';
+        const done = new Set(found.acks); hs.ops = hs.ops.filter(o => !done.has(o.id)); saveHunt();
+      }
+    } catch (e) { findNote = e.name === 'OperationError' ? 'That code doesn’t match your computer. Tap Change code and type it again.' : 'Could not load your searches. Check your connection, then tap Refresh.'; }
+    if (st.v === 'find') renderFind();
+    sendOps();
+  }
+  function renderFind() {
+    $('pair').hidden = !!hs.code; $('ask').hidden = !hs.code;
+    if (!hs.code) { $('found').replaceChildren(); return; }
+    const gone = new Set(hs.ops.filter(o => o.op === 'del').map(o => o.h.id)), again = new Map(hs.ops.filter(o => o.op === 'check').map(o => [o.h.id, o]));
+    const wait = o => o.sent ? 'Sent. Your computer picks it up within a few minutes when Chrome is open.' : 'Saved on this phone. It sends when you’re online.';
+    const have = (found ? found.hunts : []).filter(h => !gone.has(h.id)), ids = new Set(have.map(h => h.id));
+    const list = [...hs.ops.filter(o => o.op === 'add' && !gone.has(o.h.id) && !ids.has(o.h.id)).reverse().map(o => ({ ...o.h, state: 'queued', pending: wait(o) })), ...have.map(h => again.has(h.id) ? { ...h, pending: wait(again.get(h.id)) } : h)];
+    const act = { check: id => ask('check', { id }), del: id => { const w = hs.ops.find(o => o.op === 'add' && o.h.id === id && !o.sent); if (w) { hs.ops = hs.ops.filter(o => o !== w); saveHunt(); renderFind(); } else ask('del', { id }); } };
+    const out = list.map(h => HuntView.card(h, act, openLists, renderFind));
+    if (sendNote) out.unshift(mk('div', 'prob', sendNote));
+    if (findNote) out.unshift(mk('div', 'msg', findNote));
+    else if (!list.length) out.push(mk('div', 'msg', 'Nothing saved yet. Add something above and your computer looks for it, then checks again every day.'));
+    out.push(btn('wide', 'Change code', () => { hs.code = ''; hs.ops = hs.ops.map(o => ({ ...o, sent: 0 })); pipe = found = null; findNote = ''; saveHunt(); renderFind(); }));
+    $('found').replaceChildren(...out);
+  }
+  $('pair').addEventListener('submit', e => {
+    e.preventDefault();
+    const c = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== 16) { toast('The code has 16 letters and numbers.', false); return; }
+    hs.code = c; pipe = null; $('code').value = ''; $('code').blur(); saveHunt(); renderFind(); loadHunts();
+  });
+  $('ask').addEventListener('submit', e => {
+    e.preventDefault();
+    const q = $('askQ').value.replace(/\s+/g, ' ').trim(), max = parseFloat($('askMax').value.replace(/[^\d.]/g, ''));
+    if (!q) { $('askMsg').textContent = 'Type what you are looking for.'; return; }
+    $('askMsg').textContent = ''; $('askQ').value = $('askMax').value = ''; document.activeElement.blur();
+    ask('add', { id: newId(), q, max: max > 0 ? max : null });
+  });
+
   /* ---------- page ---------- */
   function render() {
-    for (const v of ['swipe', 'browse', 'shop']) $(v).hidden = st.v !== v;
+    for (const v of ['swipe', 'browse', 'find', 'shop']) $(v).hidden = st.v !== v;
     for (const n of document.querySelectorAll('nav button')) { if (n.dataset.v === st.v) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); }
     const n = kept().filter(([, d]) => !d.got).length;
     document.querySelector('nav [data-v=shop]').textContent = 'List' + (n ? ' (' + n + ')' : '');
-    $('bar').hidden = st.v === 'shop'; $('q').hidden = st.v !== 'browse';
+    $('bar').hidden = st.v === 'shop' || st.v === 'find'; $('q').hidden = st.v !== 'browse';
     const f = st.v === 'swipe' && st.f === 'tossed' ? 'all' : st.f;
     for (const c of document.querySelectorAll('[data-f]')) { c.setAttribute('aria-pressed', String(c.dataset.f === f)); c.hidden = c.dataset.f === 'tossed' && st.v !== 'browse'; }
-    ({ swipe: renderSwipe, browse: renderBrowse, shop: renderShop })[st.v]();
+    ({ swipe: renderSwipe, browse: renderBrowse, shop: renderShop, find: renderFind })[st.v]();
   }
   function opts(sel, label, vals, cur) {
     sel.replaceChildren(new Option(label, ''), ...vals.map(v => new Option(v, v)));
@@ -430,7 +519,7 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
   $('q').addEventListener('input', e => { st.q = e.target.value; save(); render(); });
 
   async function load() {
-    $('refresh').disabled = true;
+    $('refresh').disabled = true; loadHunts();
     try {
       const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
